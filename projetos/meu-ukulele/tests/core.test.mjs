@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initialState,validateBackup,mergeBackup,parseLine,renderSheet,safeUrl,extractChords,decodeSharedSheet,applySharedSheet} from '../core.js';
+import {initialState,validateBackup,mergeBackup,parseLine,renderSheet,safeUrl,extractChords,decodeSharedSheet,applySharedSheet,normalizeRhythmGuide,PRESETS} from '../core.js';
+import {studySheet,rhythmStrip,verseRows} from '../rhythm-guide.js';
 
 test('a cifra mantém o texto e o ponto de entrada de cada acorde',()=>{
   assert.deepEqual(parseLine('Antes [C]depois [Am]fim'),[{chord:'',text:'Antes '},{chord:'C',text:'depois '},{chord:'Am',text:'fim'}]);
@@ -57,4 +58,29 @@ test('links inválidos e cifras ausentes são recusados',()=>{
   assert.throws(()=>decodeSharedSheet('%%%'));
   assert.throws(()=>decodeSharedSheet(Buffer.from('{}').toString('base64url')));
   assert.throws(()=>decodeSharedSheet(Buffer.from(JSON.stringify({type:'ukulele-sheet',version:1,song:{id:'x',title:'Teste',body:''}})).toString('base64url')));
+});
+
+test('a batida principal não se repete antes de versos com o mesmo padrão',()=>{
+  const song={body:'[C]Primeiro trecho\n[F]Segundo trecho',rhythmId:'pop-4',rhythmGuide:{lines:[{line:0,patternId:'pop-4'},{line:1,patternId:'pop-4'}]}};
+  assert.equal(verseRows(song.body).length,2);
+  assert.ok(!studySheet(song,PRESETS).includes('data-rhythm-strip'));
+  assert.ok(rhythmStrip(PRESETS.find(p=>p.id==='pop-4')).includes('6 toques por ciclo'));
+  song.rhythmGuide.lines[1].patternId='baixo-3';
+  assert.equal((studySheet(song,PRESETS).match(/data-rhythm-strip/g)||[]).length,1);
+});
+test('entradas e totais não são estimados e sobrevivem ao backup',()=>{
+  const ids=new Set(PRESETS.map(p=>p.id));
+  assert.deepEqual(normalizeRhythmGuide(null,'Texto',ids),{totalCycles:null,lines:[]});
+  const current=initialState();current.songs[0].body='[C]Primeiro\n[F]Segundo';
+  current.songs[0].rhythmGuide={totalCycles:8,lines:[{line:0,startCycle:1,entryStep:0,cycles:2,patternId:''},{line:1,startCycle:3,entryStep:3,cycles:2,patternId:'pop-4'}]};
+  const restored=validateBackup(JSON.parse(JSON.stringify(current)));
+  assert.deepEqual(restored.songs[0].rhythmGuide,current.songs[0].rhythmGuide);
+  const invalid=normalizeRhythmGuide({totalCycles:-1,lines:[{line:99,startCycle:1},{line:0,startCycle:-2,entryStep:99,cycles:1000,patternId:'invalid'}]},current.songs[0].body,ids);
+  assert.equal(invalid.totalCycles,null);assert.equal(invalid.lines.length,1);assert.equal(invalid.lines[0].entryStep,null);
+});
+test('a sequência expressamente recebida pode atualizar a música preservando BPM',()=>{
+  const current=initialState();current.songs[0].bpm=75;
+  const encoded=Buffer.from(JSON.stringify({type:'ukulele-sheet',version:1,song:{id:'riptide',title:'Trecho de estudo',body:'[C]Texto próprio',rhythmId:'pop-4'}})).toString('base64url');
+  const result=applySharedSheet(current,decodeSharedSheet(encoded));
+  assert.equal(result.songs[0].rhythmId,'pop-4');assert.equal(result.songs[0].bpm,75);
 });

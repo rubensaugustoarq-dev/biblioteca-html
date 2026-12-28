@@ -2,7 +2,8 @@ export const STORAGE_KEY = 'meu-ukulele:v1';
 export const PRESETS = [
   { id:'baixo-4', name:'Primeiros passos · 4 tempos', beats:4, steps:['D','-','D','-','D','-','D','-'] },
   { id:'alternada-4', name:'Baixo e cima · 4 tempos', beats:4, steps:['D','U','D','U','D','U','D','U'] },
-  { id:'baixo-3', name:'Primeiros passos · 3 tempos', beats:3, steps:['D','-','D','-','D','-'] }
+  { id:'baixo-3', name:'Primeiros passos · 3 tempos', beats:3, steps:['D','-','D','-','D','-'] },
+  { id:'pop-4', name:'Batida do print · ↓ ↓↑ ↑↓↑', beats:4, steps:['D','-','D','U','-','U','D','U'] }
 ];
 export const CHORDS = {
   C:{name:'Dó maior',shape:[0,0,0,3],fingers:[0,0,0,3]},
@@ -54,6 +55,15 @@ export function renderSheet(body){
   }).join('');
 }
 export function extractChords(body){return [...new Set(String(body).split('\n').flatMap(parseLine).map(c=>c.chord).filter(Boolean))];}
+export function normalizeRhythmGuide(value,body,patternIds){
+  const guide=value&&typeof value==='object'?value:{};
+  const lines=String(body||'').split('\n');const seen=new Set();
+  const positive=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max?n:null;
+  return {totalCycles:positive(guide.totalCycles,999),lines:(Array.isArray(guide.lines)?guide.lines:[]).slice(0,200).filter(row=>{
+    if(!row||!Number.isInteger(row.line)||row.line<0||row.line>=lines.length||!lines[row.line].trim()||seen.has(row.line))return false;
+    seen.add(row.line);return true;
+  }).map(row=>({line:row.line,startCycle:positive(row.startCycle,999),entryStep:Number.isInteger(row.entryStep)&&row.entryStep>=0&&row.entryStep<8?row.entryStep:null,cycles:positive(row.cycles,99),patternId:patternIds.has(row.patternId)?row.patternId:''})).sort((a,b)=>a.line-b.line)};
+}
 export function validateBackup(data){
   if(!data||data.version!==1||!Array.isArray(data.songs)||data.songs.length>500||!Array.isArray(data.patterns)||data.patterns.length>100)throw Error('Formato de backup não reconhecido.');
   const ids=new Set();const patterns=data.patterns.map(p=>{
@@ -63,7 +73,7 @@ export function validateBackup(data){
   ids.clear();const patternIds=new Set([...PRESETS,...patterns].map(p=>p.id));
   const songs=data.songs.map(s=>{
     if(!s||typeof s.id!=='string'||!s.id||s.id.length>100||ids.has(s.id)||typeof s.title!=='string'||!s.title.trim()||s.title.length>160||typeof s.body!=='string'||s.body.length>100000)throw Error('Uma música do backup está inválida.');
-    ids.add(s.id);return {id:s.id,title:s.title.trim(),artist:String(s.artist||'').slice(0,160),status:Object.hasOwn(STATUS,s.status)?s.status:'aprender',favorite:s.favorite===true,bpm:clampBpm(s.bpm),rhythmId:patternIds.has(s.rhythmId)?s.rhythmId:'',sourceUrl:safeUrl(s.sourceUrl),body:s.body,notes:String(s.notes||'').slice(0,10000),progress:[0,1,2].map(i=>s.progress?.[i]===true),updatedAt:String(s.updatedAt||'').slice(0,40)};
+    ids.add(s.id);return {id:s.id,title:s.title.trim(),artist:String(s.artist||'').slice(0,160),status:Object.hasOwn(STATUS,s.status)?s.status:'aprender',favorite:s.favorite===true,bpm:clampBpm(s.bpm),rhythmId:patternIds.has(s.rhythmId)?s.rhythmId:'',sourceUrl:safeUrl(s.sourceUrl),body:s.body,notes:String(s.notes||'').slice(0,10000),progress:[0,1,2].map(i=>s.progress?.[i]===true),rhythmGuide:normalizeRhythmGuide(s.rhythmGuide,s.body,patternIds),updatedAt:String(s.updatedAt||'').slice(0,40)};
   });
   const prefs=data.prefs||{};
   return {version:1,songs,patterns,prefs:{theme:prefs.theme==='light'?'light':'dark',sound:prefs.sound!==false,bpm:clampBpm(prefs.bpm),rhythmId:patternIds.has(prefs.rhythmId)?prefs.rhythmId:'baixo-4',font:Math.min(28,Math.max(14,Number(prefs.font)||18)),scrollSpeed:20},lastOpenedId:typeof data.lastOpenedId==='string'&&ids.has(data.lastOpenedId)?data.lastOpenedId:''};
@@ -79,7 +89,7 @@ export function mergeBackup(current,incoming){
 export function validateSharedSheet(data){
   const s=data?.song;
   if(data?.type!=='ukulele-sheet'||data.version!==1||!s||typeof s.id!=='string'||!s.id||s.id.length>100||typeof s.title!=='string'||!s.title.trim()||s.title.length>160||typeof s.body!=='string'||!s.body.trim()||s.body.length>100000)throw Error('Cifra recebida inválida.');
-  return {id:s.id,title:s.title.trim(),artist:typeof s.artist==='string'?s.artist.slice(0,160):'',body:s.body,sourceUrl:safeUrl(s.sourceUrl),notes:typeof s.notes==='string'?s.notes.slice(0,10000):''};
+  return {id:s.id,title:s.title.trim(),artist:typeof s.artist==='string'?s.artist.slice(0,160):'',body:s.body,sourceUrl:safeUrl(s.sourceUrl),notes:typeof s.notes==='string'?s.notes.slice(0,10000):'',rhythmId:typeof s.rhythmId==='string'?s.rhythmId.slice(0,100):''};
 }
 export function decodeSharedSheet(encoded){
   if(typeof encoded!=='string'||encoded.length>24000||!encoded.length||!/^[A-Za-z0-9_-]+$/.test(encoded))throw Error('Link de cifra inválido.');
@@ -91,6 +101,7 @@ export function decodeSharedSheet(encoded){
 export function applySharedSheet(current,sheet){
   const previous=current.songs.find(s=>s.id===sheet.id);
   if(!previous&&current.songs.length>=500)throw Error('O repertório atingiu o limite de músicas.');
-  const song={...(previous||{id:sheet.id,status:'aprender',favorite:false,bpm:60,rhythmId:'',progress:[false,false,false]}),title:sheet.title,artist:sheet.artist||previous?.artist||'',sourceUrl:sheet.sourceUrl||previous?.sourceUrl||'',body:sheet.body,notes:previous?.notes||sheet.notes,updatedAt:new Date().toISOString()};
+  const patternIds=new Set([...PRESETS,...current.patterns].map(p=>p.id));
+  const song={...(previous||{id:sheet.id,status:'aprender',favorite:false,bpm:60,rhythmId:'',progress:[false,false,false]}),title:sheet.title,artist:sheet.artist||previous?.artist||'',sourceUrl:sheet.sourceUrl||previous?.sourceUrl||'',body:sheet.body,notes:previous?.notes||sheet.notes,rhythmId:patternIds.has(sheet.rhythmId)?sheet.rhythmId:(previous?.rhythmId||''),rhythmGuide:normalizeRhythmGuide(previous?.body===sheet.body?previous.rhythmGuide:null,sheet.body,patternIds),updatedAt:new Date().toISOString()};
   return {...current,songs:previous?current.songs.map(s=>s.id===song.id?song:s):[song,...current.songs],lastOpenedId:song.id};
 }

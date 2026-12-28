@@ -14,6 +14,8 @@ No iPhone, abra no Safari e use **Compartilhar → Adicionar à Tela de Início*
 - Editor de cifras e anotações pessoais. Notação `[C]texto` exibe o acorde acima do texto. Importa texto `.txt`, `.cho` e `.chordpro` sem buscar conteúdo externo.
 - Metrônomo por música com 30–180 BPM, controle de som, marcação visual e tap tempo.
 - Exercícios genéricos de batida, com 3 e 4 tempos, e editor de batidas pessoais de 2, 3 ou 4 tempos.
+- Faixa de setas grandes acima da cifra. A batida principal aparece uma vez; desenhos adicionais aparecem somente nas mudanças marcadas por verso.
+- Marcações pessoais de ciclo de entrada, tempo de entrada e repetições de cada verso; contador de ciclos durante o treino.
 - Diagramas estáticos de onze acordes básicos, próprios para G–C–E–A, incluindo a posição F9/Fadd9.
 - Tamanho da cifra, rolagem automática, tema claro/escuro e impressão.
 - Backup JSON com validação e confirmação de importação; mescla registros por ID.
@@ -35,11 +37,23 @@ A rota `#receber/<dados>` permite abrir uma cifra enviada ao usuário, conferir 
 
 Essa operação preserva BPM, batida, favoritos, progresso, anotações existentes e as demais músicas. Antes de alterar o repertório, guarda uma cópia em `meu-ukulele:v1:before-sheet-import`. Depois de salvar, troca a URL pela rota normal da música. Nenhuma cifra pessoal é incluída nos arquivos públicos do projeto. Os testes usam apenas textos genéricos.
 
+Na versão 1.2, um campo opcional `song.rhythmId` válido no link aplica a batida expressamente escolhida para a cifra recebida. Se não houver esse campo, a batida anterior é mantida. As marcações dos versos permanecem quando o texto é igual; alterações no texto limpam marcações que poderiam ter perdido a correspondência.
+
+## Batida e entradas dos versos
+
+O preset `pop-4` organiza a sequência fornecida pelo usuário em oito posições: `D - D U - U D U`, isto é, quatro tempos e seis toques nas cordas por ciclo. A existência desse preset não associa a batida automaticamente a nenhuma canção. A associação é feita pelo usuário ou por um link pessoal com essa escolha expressa.
+
+Em uma música, use **Ajustar** na faixa de batida ou **Marcar entrada** no verso. O campo `rhythmGuide.totalCycles` é o total de ciclos informado pelo usuário. Cada item de `rhythmGuide.lines` contém o índice original da linha (`line`), o ciclo em que começa (`startCycle`), a posição de entrada dentro do ciclo (`entryStep`, começando em zero), a quantidade de repetições anotada (`cycles`) e uma mudança opcional de batida (`patternId`). Campos vazios permanecem sem estimativa. Não é feita análise de gravações nem inferência de entradas vocais.
+
+Durante o treino, o ciclo começa em 1. Entradas com ciclo e tempo preenchidos destacam o verso correspondente. Mudanças de batida com um ciclo informado começam no início desse ciclo. Um total de ciclos informado encerra o treino ao completar esse total. A contagem de toques totais só é calculada quando a batida é constante; com mudanças, a interface informa que as batidas são variáveis. Para alterar o BPM sem sair da cifra, toque no número de BPM da barra inferior.
+
+O teste de navegador verifica a faixa única, mudanças por verso, marcações persistentes, destaque no ciclo indicado, mudança de compasso e encerramento no total informado.
+
 ## Desenvolvimento
 
 Sirva esta pasta por HTTP, por exemplo: `python -m http.server 8765`. A interface usa HTML, CSS, módulos JavaScript e Web Audio para cliques do metrônomo. Todo o conteúdo editável passa por escape de HTML. URLs de referência aceitam apenas HTTP/HTTPS. Os backups têm limite de 2 MB, 500 músicas e 100 batidas.
 
-Arquivos: `index.html` (estrutura), `styles.css` (interface), `core.js` (dados, validação e cifras), `app.js` (interações), `sw.js` (cache), `manifest.webmanifest` e `icon.svg` (instalação).
+Arquivos: `index.html` (estrutura), `styles.css` (interface), `core.js` (dados, validação e cifras), `app.js` (interações), `rhythm-guide.js` (faixa e versos), `sw.js` (cache), `manifest.webmanifest` e `icon.svg` (instalação).
 
 Publicação: adicionar esta pasta à branch `fitquick`, preservando os demais projetos do repositório. O GitHub Pages existente publica a raiz dessa branch. Verifique o site real após o deploy.
 
