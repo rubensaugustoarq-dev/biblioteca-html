@@ -1,5 +1,6 @@
 """Functional checks with a temporary HTTP server. No third-party songs are fetched."""
 import json
+import base64
 import os
 import tempfile
 import threading
@@ -79,7 +80,7 @@ with sync_playwright() as p:
     expect(page.locator('.dock-play')).to_have_attribute('aria-pressed','true')
     page.locator('#mobile-nav a[href="#acordes"]').click()
     expect(page.locator('#player-dock')).to_be_hidden()
-    expect(page.locator('.chord-card')).to_have_count(10)
+    expect(page.locator('.chord-card')).to_have_count(11)
     page.locator('#mobile-nav a[href="#repertorio"]').click()
     page.get_by_role('link',name='Abrir Parabéns pra Você',exact=True).click()
     expect(page.locator('.bpm-value').first).to_have_text('60')
@@ -124,6 +125,26 @@ with sync_playwright() as p:
     expect(page.locator('.song-card')).to_have_count(3)
     expect(page.locator('#song-grid')).to_contain_text('Meu estudo atualizado')
     context.set_offline(False)
+    sheet={'type':'ukulele-sheet','version':1,'song':{'id':'riptide','title':'Meu trecho recebido','body':'[C]Texto pessoal [F9]recebido','artist':'Estudo'}}
+    encoded=base64.urlsafe_b64encode(json.dumps(sheet,ensure_ascii=False).encode()).decode().rstrip('=')
+    page.goto(BASE+'#receber/'+encoded)
+    expect(page.locator('h1')).to_have_text('Meu trecho recebido')
+    expect(page.locator('.chord-token[data-chord]')).to_have_count(2)
+    expect(page.locator('#player-dock')).to_be_hidden()
+    page.get_by_role('button',name='Salvar e abrir música',exact=True).last.click()
+    expect(page.locator('h1')).to_have_text('Meu trecho recebido')
+    expect(page.locator('.bpm-value').first).to_have_text('65')
+    expect(page.locator('[data-progress="0"]')).to_be_checked()
+    assert '#musica/riptide' in page.url and '#receber/' not in page.url
+    page.reload()
+    expect(page.locator('.sheet-content')).to_contain_text('Texto pessoal')
+    page.locator('.chord-token[data-chord="F9"]').click()
+    expect(page.locator('#aux-dialog .chord-svg')).to_be_visible()
+    page.get_by_role('button',name='Fechar acorde').click()
+    page.goto(BASE+'#receber/invalido')
+    expect(page.locator('h1')).to_have_text('Não foi possível abrir a cifra')
+    page.locator('#mobile-nav a[href="#repertorio"]').click()
+    expect(page.locator('.song-card')).to_have_count(3)
     assert not errors,errors
     desktop=browser.new_context(viewport={'width':1440,'height':1000},device_scale_factor=1)
     d=desktop.new_page();d.goto(BASE)

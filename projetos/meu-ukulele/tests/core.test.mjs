@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initialState,validateBackup,mergeBackup,parseLine,renderSheet,safeUrl,extractChords} from '../core.js';
+import {initialState,validateBackup,mergeBackup,parseLine,renderSheet,safeUrl,extractChords,decodeSharedSheet,applySharedSheet} from '../core.js';
 
 test('a cifra mantém o texto e o ponto de entrada de cada acorde',()=>{
   assert.deepEqual(parseLine('Antes [C]depois [Am]fim'),[{chord:'',text:'Antes '},{chord:'C',text:'depois '},{chord:'Am',text:'fim'}]);
@@ -37,4 +37,24 @@ test('importação atualiza IDs iguais e preserva outras músicas e preferência
   assert.ok(merged.songs.some(s=>s.id==='parabens-pra-voce'));
   assert.equal(merged.prefs.theme,'light');
   assert.equal(current.songs[0].title,'Riptide');
+});
+
+test('cifra recebida mantém preferências, progresso e demais músicas',()=>{
+  const current=initialState();current.songs[0].bpm=85;current.songs[0].favorite=true;current.songs[0].progress[0]=true;current.songs[0].notes='Anotação anterior';
+  const payload={type:'ukulele-sheet',version:1,song:{id:'riptide',title:'Meu trecho de teste',body:'[C]Texto [F9]pessoal',sourceUrl:'javascript:alert(1)'}};
+  const encoded=Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sheet=decodeSharedSheet(encoded),result=applySharedSheet(current,sheet);
+  assert.equal(sheet.sourceUrl,'');
+  assert.equal(result.songs[0].body,'[C]Texto [F9]pessoal');
+  assert.equal(result.songs[0].bpm,85);
+  assert.equal(result.songs[0].favorite,true);
+  assert.equal(result.songs[0].progress[0],true);
+  assert.equal(result.songs[0].notes,'Anotação anterior');
+  assert.deepEqual(result.songs[1],current.songs[1]);
+  assert.equal(current.songs[0].body,'');
+});
+test('links inválidos e cifras ausentes são recusados',()=>{
+  assert.throws(()=>decodeSharedSheet('%%%'));
+  assert.throws(()=>decodeSharedSheet(Buffer.from('{}').toString('base64url')));
+  assert.throws(()=>decodeSharedSheet(Buffer.from(JSON.stringify({type:'ukulele-sheet',version:1,song:{id:'x',title:'Teste',body:''}})).toString('base64url')));
 });

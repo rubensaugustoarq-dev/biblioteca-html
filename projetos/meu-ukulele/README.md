@@ -14,7 +14,7 @@ No iPhone, abra no Safari e use **Compartilhar → Adicionar à Tela de Início*
 - Editor de cifras e anotações pessoais. Notação `[C]texto` exibe o acorde acima do texto. Importa texto `.txt`, `.cho` e `.chordpro` sem buscar conteúdo externo.
 - Metrônomo por música com 30–180 BPM, controle de som, marcação visual e tap tempo.
 - Exercícios genéricos de batida, com 3 e 4 tempos, e editor de batidas pessoais de 2, 3 ou 4 tempos.
-- Diagramas estáticos de dez acordes básicos, próprios para G–C–E–A.
+- Diagramas estáticos de onze acordes básicos, próprios para G–C–E–A, incluindo a posição F9/Fadd9.
 - Tamanho da cifra, rolagem automática, tema claro/escuro e impressão.
 - Backup JSON com validação e confirmação de importação; mescla registros por ID.
 - Cache offline limitado à pasta deste app.
@@ -28,6 +28,12 @@ No iPhone, abra no Safari e use **Compartilhar → Adicionar à Tela de Início*
 Os dados são salvos em `localStorage`, chave `meu-ukulele:v1`, neste navegador e nesta origem. Não há servidor de dados, autenticação ou sincronização entre aparelhos. Limpar os dados do site também remove o repertório local. Exporte um backup para guardar e transferir os dados. Uma cópia anterior à última importação permanece na chave `meu-ukulele:v1:before-import`. Se o carregamento detectar um arquivo local inválido, tenta preservá-lo em `meu-ukulele:v1:recovery`.
 
 O código da interface é público no GitHub; o texto inserido no navegador não é enviado ao repositório. Links de aulas abrem no serviço externo e precisam de internet. O metrônomo exige um toque para liberar o áudio e pausa quando a aba fica oculta. O suporte a áudio, instalação e cache offline depende do navegador.
+
+## Receber uma cifra pessoal
+
+A rota `#receber/<dados>` permite abrir uma cifra enviada ao usuário, conferir os acordes acima do texto e tocar em **Salvar e abrir música**. Os dados são JSON UTF-8 em Base64URL, com `type: "ukulele-sheet"`, `version: 1` e `song` contendo `id`, `title`, `artist`, `body`, `sourceUrl` e `notes`. O fragmento da URL é processado no navegador; o app não publica esse conteúdo no GitHub nem o envia por requisição HTTP. O link deve ficar com quem puder acessar a cifra.
+
+Essa operação preserva BPM, batida, favoritos, progresso, anotações existentes e as demais músicas. Antes de alterar o repertório, guarda uma cópia em `meu-ukulele:v1:before-sheet-import`. Depois de salvar, troca a URL pela rota normal da música. Nenhuma cifra pessoal é incluída nos arquivos públicos do projeto. Os testes usam apenas textos genéricos.
 
 ## Desenvolvimento
 

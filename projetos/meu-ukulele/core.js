@@ -8,6 +8,7 @@ export const CHORDS = {
   C:{name:'Dó maior',shape:[0,0,0,3],fingers:[0,0,0,3]},
   Am:{name:'Lá menor',shape:[2,0,0,0],fingers:[2,0,0,0]},
   F:{name:'Fá maior',shape:[2,0,1,0],fingers:[2,0,1,0]},
+  F9:{name:'Fá com nona · Fadd9',shape:[0,0,1,0],fingers:[0,0,1,0]},
   G:{name:'Sol maior',shape:[0,2,3,2],fingers:[0,1,3,2]},
   G7:{name:'Sol com sétima',shape:[0,2,1,2],fingers:[0,2,1,3]},
   Dm:{name:'Ré menor',shape:[2,2,1,0],fingers:[2,3,1,0]},
@@ -72,4 +73,24 @@ export function mergeBackup(current,incoming){
   const patterns=new Map(current.patterns.map(p=>[p.id,p]));incoming.patterns.forEach(p=>patterns.set(p.id,p));
   if(songs.size>500||patterns.size>100)throw Error('O limite é de 500 músicas e 100 batidas.');
   return validateBackup({...current,songs:[...songs.values()],patterns:[...patterns.values()]});
+}
+
+// Personal sheet data travels in the URL fragment; no repertoire content is fetched.
+export function validateSharedSheet(data){
+  const s=data?.song;
+  if(data?.type!=='ukulele-sheet'||data.version!==1||!s||typeof s.id!=='string'||!s.id||s.id.length>100||typeof s.title!=='string'||!s.title.trim()||s.title.length>160||typeof s.body!=='string'||!s.body.trim()||s.body.length>100000)throw Error('Cifra recebida inválida.');
+  return {id:s.id,title:s.title.trim(),artist:typeof s.artist==='string'?s.artist.slice(0,160):'',body:s.body,sourceUrl:safeUrl(s.sourceUrl),notes:typeof s.notes==='string'?s.notes.slice(0,10000):''};
+}
+export function decodeSharedSheet(encoded){
+  if(typeof encoded!=='string'||encoded.length>24000||!encoded.length||!/^[A-Za-z0-9_-]+$/.test(encoded))throw Error('Link de cifra inválido.');
+  const normalized=encoded.replace(/-/g,'+').replace(/_/g,'/');
+  const binary=atob(normalized+'='.repeat((4-normalized.length%4)%4));
+  const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+  return validateSharedSheet(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
+}
+export function applySharedSheet(current,sheet){
+  const previous=current.songs.find(s=>s.id===sheet.id);
+  if(!previous&&current.songs.length>=500)throw Error('O repertório atingiu o limite de músicas.');
+  const song={...(previous||{id:sheet.id,status:'aprender',favorite:false,bpm:60,rhythmId:'',progress:[false,false,false]}),title:sheet.title,artist:sheet.artist||previous?.artist||'',sourceUrl:sheet.sourceUrl||previous?.sourceUrl||'',body:sheet.body,notes:previous?.notes||sheet.notes,updatedAt:new Date().toISOString()};
+  return {...current,songs:previous?current.songs.map(s=>s.id===song.id?song:s):[song,...current.songs],lastOpenedId:song.id};
 }

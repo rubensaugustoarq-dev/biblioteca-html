@@ -1,4 +1,4 @@
-import {STORAGE_KEY,PRESETS,CHORDS,STATUS,escapeHTML as esc,clampBpm,safeUrl,initialState,renderSheet,extractChords,validateBackup,mergeBackup} from './core.js';
+import {STORAGE_KEY,PRESETS,CHORDS,STATUS,escapeHTML as esc,clampBpm,safeUrl,initialState,renderSheet,extractChords,validateBackup,mergeBackup,decodeSharedSheet,applySharedSheet} from './core.js?v=1.1.0';
 
 const $ = selector => document.querySelector(selector);
 const mobileQuery=matchMedia('(max-width:760px)');
@@ -7,7 +7,7 @@ try{
   const raw=localStorage.getItem(STORAGE_KEY);
   if(raw){try{state=validateBackup(JSON.parse(raw));}catch{localStorage.setItem(STORAGE_KEY+':recovery',raw);storageWarning='O arquivo local anterior foi preservado para recuperação. Importe um backup para continuar.';}}
 }catch{storageWarning='O navegador não liberou o armazenamento. Exporte um backup antes de fechar.';}
-let filter='all',search='',toastTimer,scrollFrame=0,scrolling=false,lastScroll=0,scrollPosition=0,draftPattern=null;
+let filter='all',search='',toastTimer,scrollFrame=0,scrolling=false,lastScroll=0,scrollPosition=0,draftPattern=null,receivedSheet=null;
 let audioContext=null,audioUnavailable=false,running=false,starting=false,tickTimer=0,nextTick=0,stepIndex=0,scheduleToken=0,taps=[];
 const paths={
   repertoire:'<path d="M4 4h6a3 3 0 0 1 2 1 3 3 0 0 1 2-1h6v16h-6a3 3 0 0 0-2 1 3 3 0 0 0-2-1H4z"/><path d="M12 5v16"/>',
@@ -29,6 +29,7 @@ function persist(){
 }
 function route(){
   const hash=location.hash.slice(1);
+  if(hash.startsWith('receber/'))return {view:'receive',payload:hash.slice(8)};
   if(hash.startsWith('musica/')){try{return {view:'song',id:decodeURIComponent(hash.slice(7))};}catch{return {view:'library'};}}
   return {view:hash==='batidas'?'rhythm':hash==='acordes'?'chords':'library'};
 }
@@ -42,10 +43,10 @@ function setTheme(){document.documentElement.dataset.theme=state.prefs.theme;$('
 function closeMenu(){$('body').classList.remove('menu-open');$('[data-action="menu"]').setAttribute('aria-expanded','false');$('#sidebar').inert=mobileQuery.matches;$('#sidebar').setAttribute('aria-hidden',String(mobileQuery.matches));}
 function refreshChrome(){
   const r=route();const sections=[['repertorio','repertoire','Repertório','library'],['batidas','rhythm','Batidas','rhythm'],['acordes','chords','Acordes','chords']];
-  const nav=sections.map(([hash,ic,label,view])=>`<a class="nav-item ${(r.view===view||(r.view==='song'&&view==='library'))?'active':''}" href="#${hash}" ${(r.view===view||(r.view==='song'&&view==='library'))?'aria-current="page"':''}><span class="nav-icon">${icon(ic)}</span><span>${label}</span>${view==='library'?`<span class="nav-count">${state.songs.length}</span>`:''}</a>`).join('');
+  const nav=sections.map(([hash,ic,label,view])=>`<a class="nav-item ${(r.view===view||(['song','receive'].includes(r.view)&&view==='library'))?'active':''}" href="#${hash}" ${(r.view===view||(['song','receive'].includes(r.view)&&view==='library'))?'aria-current="page"':''}><span class="nav-icon">${icon(ic)}</span><span>${label}</span>${view==='library'?`<span class="nav-count">${state.songs.length}</span>`:''}</a>`).join('');
   $('#desktop-nav').innerHTML=nav;$('#mobile-nav').innerHTML=nav;
   $('#quick-songs').innerHTML=state.songs.slice(0,8).map((s,i)=>`<a class="quick-song ${r.id===s.id?'active':''}" href="#musica/${encodeURIComponent(s.id)}"><span>${String(i+1).padStart(2,'0')}</span><span>${esc(s.title)}</span></a>`).join('')||'<span class="muted" style="font-size:11px;padding:12px">Adicione sua primeira música.</span>';
-  $('#page-label').textContent=r.view==='song'?(currentSong()?.title||'Música'):r.view==='rhythm'?'Treinar batidas':r.view==='chords'?'Acordes':'Repertório';
+  $('#page-label').textContent=r.view==='song'?(currentSong()?.title||'Música'):r.view==='receive'?'Receber cifra':r.view==='rhythm'?'Treinar batidas':r.view==='chords'?'Acordes':'Repertório';
 }
 function songCards(){
   const query=search.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -66,6 +67,21 @@ function songPage(song){
   const chords=extractChords(song.body);
   return `<div class="page"><header class="song-header"><a class="back-link" href="#repertorio">← Meu repertório</a><div class="song-title-row"><div><h1>${esc(song.title)}</h1><p>${esc(song.artist||'Meu ukulele · cifra pessoal')}</p></div><div class="song-actions"><button class="icon-button favorite ${song.favorite?'is-favorite':''}" data-action="favorite" data-id="${esc(song.id)}" aria-label="Favoritar música" aria-pressed="${song.favorite}">${icon('star')}</button><button class="icon-button" data-action="edit-song" aria-label="Editar música">${icon('edit')}</button></div></div><div class="song-tags"><span class="tag"><span class="status-dot"></span>${STATUS[song.status]}</span><span class="tag">Ukulele · G C E A</span>${song.body?'<span class="tag">Sua cifra</span>':'<span class="tag">Adicionar cifra pessoal</span>'}</div></header><div class="song-layout"><div><section class="sheet-card" aria-label="Cifra pessoal"><div class="sheet-toolbar"><span class="muted">CIFRA E ANOTAÇÕES</span><div class="toolbar-group"><button class="icon-button" data-action="font-down" aria-label="Diminuir texto">A−</button><button class="icon-button" data-action="font-up" aria-label="Aumentar texto">A＋</button><button class="icon-button" data-action="scroll" aria-label="Ativar rolagem automática" aria-pressed="false">↕</button><button class="button subtle small" data-action="edit-song">Editar</button></div></div><div class="sheet-content" style="--sheet-font:${state.prefs.font}px">${chords.length?`<div class="song-chords">${chords.map(c=>`<button class="button small" data-chord="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}${song.body?renderSheet(song.body):'<div class="empty-state"><span class="empty-icon" aria-hidden="true">♫</span><h3>Sua cifra, do seu jeito</h3><p>Adicione seu texto e coloque os acordes<br>exatamente onde quer tocar.</p><button class="button" data-action="edit-song">＋ Adicionar cifra</button></div>'}</div></section>${song.notes?`<section class="notes-panel"><h3>Minhas anotações</h3><p>${esc(song.notes)}</p></section>`:''}</div><div class="study-tools">${practicePanel()}${song.sourceUrl?`<a class="button lesson-link" href="${esc(safeUrl(song.sourceUrl))}" target="_blank" rel="noopener noreferrer"><span>Abrir aula de referência</span><span class="nav-icon">${icon('external')}</span></a><p class="source-description">A aula abre em outra aba. Volte aqui para acompanhar seu estudo.</p>`:''}<section class="notes-panel"><h3>Meu progresso</h3><div class="practice-progress">${['Conhecer os acordes','Trocar sem interromper o ritmo','Tocar do início ao fim'].map((t,i)=>`<label><input type="checkbox" data-progress="${i}" ${song.progress[i]?'checked':''}>${t}</label>`).join('')}</div></section></div></div></div>`;
 }
+function receivePage(encoded){
+  try{receivedSheet=decodeSharedSheet(encoded);}catch{receivedSheet=null;return '<div class="page empty-state"><h1>Não foi possível abrir a cifra</h1><p>Confira se o link foi copiado por inteiro. Seu repertório continua salvo.</p><a class="button" href="#repertorio">Voltar ao repertório</a></div>';}
+  const previous=state.songs.find(s=>s.id===receivedSheet.id);
+  return `<div class="page"><a class="back-link" href="#repertorio">← Meu repertório</a><div class="page-intro"><div><p class="eyebrow">PRONTA PARA SEU REPERTÓRIO</p><h1>${esc(receivedSheet.title)}</h1><p>Confira a cifra e salve para abrir direto no seu telefone.</p></div></div><section class="sheet-card"><div class="sheet-toolbar"><span class="muted">ACORDES ACIMA DO TEXTO</span><button class="button primary" data-action="save-received-sheet">Salvar e abrir música</button></div><div class="sheet-content" style="--sheet-font:${state.prefs.font}px">${renderSheet(receivedSheet.body)}</div></section><section class="notes-panel"><h3>Só neste navegador</h3><p>Ao salvar, a cifra entra no seu repertório pessoal. Suas outras músicas, BPM, favoritos e progresso serão mantidos.${previous?.body&&previous.body!==receivedSheet.body?' A cifra anterior desta música será substituída; uma cópia de recuperação será guardada.':''}</p><button class="button primary full-width" style="margin-top:18px" data-action="save-received-sheet">Salvar e abrir música</button></section></div>`;
+}
+function saveReceivedSheet(){
+  if(!receivedSheet)return;
+  try{
+    const updated=applySharedSheet(state,receivedSheet);
+    localStorage.setItem(STORAGE_KEY+':before-sheet-import',JSON.stringify(state));
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(updated));
+    const id=receivedSheet.id;state=updated;receivedSheet=null;
+    history.replaceState(null,'','#musica/'+encodeURIComponent(id));render();$('#main').focus({preventScroll:true});toast('Cifra salva no seu repertório deste navegador.');
+  }catch{toast('Não foi possível salvar neste navegador. O link continua disponível para tentar novamente.');}
+}
 function rhythmPage(){return `<div class="page"><div class="page-intro"><div><p class="eyebrow">UM POUCO A CADA DIA</p><h1>Treinar batidas<span class="muted">.</span></h1><p>Acompanhe as setas. Deixe o ritmo entrar na mão.</p></div><button class="button" data-action="new-pattern">＋ Minha batida</button></div><div class="trainer-layout">${practicePanel(true)}<aside class="panel trainer-info"><h3>Comece por aqui</h3><ol><li><strong>Abafe as quatro cordas</strong><br>Encoste os dedos da mão esquerda sem apertar contra o braço.</li><li><strong>Comece a 60 BPM</strong><br>Faça uma descida por clique. Conte em voz alta.</li><li><strong>Acompanhe as setas</strong><br>↓ é para baixo, ↑ é para cima. No ponto, a mão retorna sem tocar.</li><li><strong>Depois, segure só um acorde</strong><br>Pratique a mesma batida antes de acrescentar as trocas.</li></ol><div class="divider"></div><p class="practice-hint">Os padrões desta área são exercícios básicos de coordenação. Você pode criar e salvar suas próprias batidas.</p><button class="button full-width" data-action="new-pattern">＋ Criar uma batida</button></aside></div></div>`;}
 function chordSVG(name){
   const c=CHORDS[name];if(!c)return '';
@@ -75,7 +91,7 @@ function chordsPage(){return `<div class="page"><div class="page-intro"><div><p 
 function render(){
   stopTrainer();stopScroll();closeMenu();const r=route();setTheme();refreshChrome();
   const song=currentSong();if(song&&state.lastOpenedId!==song.id){state.lastOpenedId=song.id;persist();}
-  $('#main').innerHTML=r.view==='song'?songPage(song):r.view==='rhythm'?rhythmPage():r.view==='chords'?chordsPage():library();
+  $('#main').innerHTML=r.view==='receive'?receivePage(r.payload):r.view==='song'?songPage(song):r.view==='rhythm'?rhythmPage():r.view==='chords'?chordsPage():library();
   $('#main').scrollTop=0;const hasPlayer=r.view==='rhythm'||r.view==='song'&&Boolean(song);
   $('#main').classList.toggle('has-player',hasPlayer);$('#player-dock').hidden=!hasPlayer;
   if(hasPlayer)renderDock();
@@ -138,7 +154,7 @@ function saveSong(form){
   const saved=persist();$('#editor').close();const hash='#musica/'+encodeURIComponent(song.id);if(location.hash===hash)render();else location.hash=hash;if(saved)toast('Música salva neste navegador.');
 }
 function showHelp(){
-  $('#aux-dialog').innerHTML=`<header class="modal-head"><h2 id="aux-title">Seu ukulele, sempre à mão</h2><button class="icon-button" data-action="close-aux" aria-label="Fechar ajuda">×</button></header><div class="modal-body"><h3>Abrir e tocar</h3><p>No repertório, toque no nome da música. A tela reúne sua cifra, a batida, o metrônomo e o link da aula. Ajuste o BPM e toque em ▶ para começar.</p><h3>Inserir minha cifra</h3><p>Toque em Editar e cole seu texto. Coloque acordes entre colchetes para exibi-los acima das palavras:</p><div class="code-sample">[C]Minha anotação [F]pessoal</div><p>Toque em um acorde da cifra para consultar seu diagrama, quando disponível.</p><h3>Guardar e levar para outro aparelho</h3><p>Suas músicas e edições ficam neste navegador. Elas não são enviadas ao GitHub e não sincronizam automaticamente. Exporte seu backup e importe-o no outro aparelho. Uma importação adiciona músicas; IDs iguais são atualizados após confirmação.</p><div class="help-actions"><button class="button primary" data-action="backup">↓ Exportar backup</button><button class="button" data-action="import-backup">↑ Importar backup</button></div><h3>No iPhone</h3><p>Abra o link no Safari. Use Compartilhar → Adicionar à Tela de Início. Depois do primeiro acesso com internet, o app e as cifras salvas podem abrir offline. As aulas externas precisam de conexão.</p><h3>Batidas pessoais</h3><p>Em Batidas, toque em Criar minha batida. Toque em cada posição para alternar entre ↓, ↑, × e retorno sem tocar. Ao editar uma música, escolha a batida que você criou.</p><h3>Som e acessibilidade</h3><p>O metrônomo começa após seu toque. Você pode desligar o som e seguir as setas. Use A− e A＋ para ajustar o tamanho da cifra. O treino pausa ao trocar de página ou sair da aba.</p><p class="muted">Meu Ukulele · versão 1.0 · feito para afinação G–C–E–A.</p></div><footer class="modal-actions"><button class="button" data-action="print">Imprimir cifra</button><button class="button primary" data-action="close-aux">Entendi</button></footer>`;
+  $('#aux-dialog').innerHTML=`<header class="modal-head"><h2 id="aux-title">Seu ukulele, sempre à mão</h2><button class="icon-button" data-action="close-aux" aria-label="Fechar ajuda">×</button></header><div class="modal-body"><h3>Abrir e tocar</h3><p>No repertório, toque no nome da música. A tela reúne sua cifra, a batida, o metrônomo e o link da aula. Ajuste o BPM e toque em ▶ para começar.</p><h3>Inserir minha cifra</h3><p>Toque em Editar e cole seu texto. Coloque acordes entre colchetes para exibi-los acima das palavras:</p><div class="code-sample">[C]Minha anotação [F]pessoal</div><p>Toque em um acorde da cifra para consultar seu diagrama, quando disponível.</p><h3>Guardar e levar para outro aparelho</h3><p>Suas músicas e edições ficam neste navegador. Elas não são enviadas ao GitHub e não sincronizam automaticamente. Exporte seu backup e importe-o no outro aparelho. Uma importação adiciona músicas; IDs iguais são atualizados após confirmação.</p><div class="help-actions"><button class="button primary" data-action="backup">↓ Exportar backup</button><button class="button" data-action="import-backup">↑ Importar backup</button></div><h3>No iPhone</h3><p>Abra o link no Safari. Use Compartilhar → Adicionar à Tela de Início. Depois do primeiro acesso com internet, o app e as cifras salvas podem abrir offline. As aulas externas precisam de conexão.</p><h3>Batidas pessoais</h3><p>Em Batidas, toque em Criar minha batida. Toque em cada posição para alternar entre ↓, ↑, × e retorno sem tocar. Ao editar uma música, escolha a batida que você criou.</p><h3>Som e acessibilidade</h3><p>O metrônomo começa após seu toque. Você pode desligar o som e seguir as setas. Use A− e A＋ para ajustar o tamanho da cifra. O treino pausa ao trocar de página ou sair da aba.</p><p class="muted">Meu Ukulele · versão 1.1 · feito para afinação G–C–E–A.</p></div><footer class="modal-actions"><button class="button" data-action="print">Imprimir cifra</button><button class="button primary" data-action="close-aux">Entendi</button></footer>`;
   $('#aux-dialog').showModal();
 }
 function showChord(name){const chord=CHORDS[name];$('#aux-dialog').innerHTML=`<header class="modal-head"><h2 id="aux-title">${esc(name)}${chord?' · '+chord.name:''}</h2><button class="icon-button" data-action="close-aux" aria-label="Fechar acorde">×</button></header><div class="modal-body">${chord?`${chordSVG(name)}<p style="text-align:center;margin-top:15px">Cordas G–C–E–A: ${chord.shape.join(' · ')}<br>0 = corda solta. Números nos pontos = dedos.</p>`:'<p>Esse acorde está na sua cifra. O dicionário desta versão ainda não inclui seu diagrama.</p>'}</div>`;$('#aux-dialog').showModal();}
@@ -172,6 +188,7 @@ document.addEventListener('click',event=>{
     case 'close-editor':$('#editor').close();break;
     case 'close-aux':$('#aux-dialog').close();break;
     case 'help':showHelp();break;
+    case 'save-received-sheet':saveReceivedSheet();break;
     case 'backup':exportBackup();break;
     case 'import-backup':$('#import-backup').click();break;
     case 'toggle-trainer':toggleTrainer();break;
