@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101012">
+  <meta name="description" content="Seu repertório de ukulele, com cifras pessoais, batidas visuais e metrônomo.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Meu Ukulele</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Ir para o conteúdo</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Menu principal">
+      <a class="brand" href="#repertorio" aria-label="Meu Ukulele, repertório">
+        <span class="brand-icon" aria-hidden="true">u<span>·</span></span>
+        <span>Meu Ukulele<small>SEU ESPAÇO DE ESTUDO</small></span>
+      </a>
+      <button class="button primary new-song" data-action="new-song"><span aria-hidden="true">＋</span> Nova música</button>
+      <nav class="main-nav" id="desktop-nav" aria-label="Seções"></nav>
+      <div class="side-heading">ACESSO RÁPIDO</div>
+      <div class="quick-songs" id="quick-songs"></div>
+      <div class="sidebar-bottom">
+        <div class="tuning-label">SEU UKULELE <span>4 cordas</span></div>
+        <div class="tuning-notes" aria-label="Afinação: Sol, Dó, Mi, Lá"><span>G<small>Sol</small></span><span>C<small>Dó</small></span><span>E<small>Mi</small></span><span>A<small>Lá</small></span></div>
+        <button class="button subtle" data-action="help">Como usar e salvar</button>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+    <section class="workspace">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" data-action="menu" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">☰</button>
+        <div class="breadcrumb"><span>Meu Ukulele</span><span class="separator">/</span><strong id="page-label">Repertório</strong></div>
+        <div class="top-actions">
+          <span class="local-label"><span class="status-dot"></span> Seu espaço pessoal</span>
+          <button class="icon-button" data-action="theme" aria-label="Alternar tema claro e escuro" title="Alternar tema"><span id="theme-icon">◐</span></button>
+          <button class="icon-button" data-action="help" aria-label="Ajuda e backup" title="Ajuda e backup">?</button>
+        </div>
+      </header>
+      <main id="main" class="content" tabindex="-1"></main>
+    </section>
+  </div>
+  <aside class="player-dock" id="player-dock" aria-label="Controle do metrônomo" hidden></aside>
+  <nav class="bottom-nav" id="mobile-nav" aria-label="Navegação no celular"></nav>
+  <dialog id="editor" class="modal editor-modal" aria-labelledby="editor-title"></dialog>
+  <dialog id="aux-dialog" class="modal" aria-labelledby="aux-title"></dialog>
+  <input type="file" id="import-backup" accept="application/json,.json" hidden>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p class="noscript">Ative o JavaScript para abrir seu repertório.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "id": "./",
+  "name": "Meu Ukulele",
+  "short_name": "Meu Ukulele",
+  "description": "Repertório pessoal, batidas visuais e metrônomo para ukulele.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101012",
+  "theme_color": "#101012",
+  "icons": [{"src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}
