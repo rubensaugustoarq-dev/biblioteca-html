@@ -58,3 +58,5 @@ Arquivos: `index.html` (estrutura), `styles.css` (interface), `core.js` (dados, 
 Publicação: adicionar esta pasta à branch `fitquick`, preservando os demais projetos do repositório. O GitHub Pages existente publica a raiz dessa branch. Verifique o site real após o deploy.
 
 Validação automatizada: `node --test tests/core.test.mjs` e `python tests/browser_test.py`. O teste de navegador inicia um servidor temporário e requer Playwright e Chromium. Use `UKULELE_BROWSER` para informar um executável alternativo e `UKULELE_TEST_URL` para testar um servidor já ativo.
+
+Na versão 1.2.1, a faixa da música mostra apenas as setas grandes e os espaços de retorno, sem a contagem numérica de subdivisões. A marcação interna do metrônomo e as entradas configuradas permanecem ativas.

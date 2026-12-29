@@ -16,3 +16,8 @@
 @media(max-width:760px){.strum-arrow{width:25px;height:43px}.compact-strip .strum-arrow{width:21px;height:35px}.sheet-content{padding-top:18px}.verse-entry{min-height:32px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{body{overflow:visible;background:white;color:black}.sidebar,.topbar,.bottom-nav,.player-dock,.song-actions,.practice-card,.back-link,.sheet-toolbar,.toast,.notes-panel .button{display:none!important}.app-shell,.workspace,.song-layout,.content{display:block;height:auto;overflow:visible;padding:0}.page{max-width:none}.sheet-card,.notes-panel{border:0}.sheet-content{padding:0}.chord-token{color:black}.song-header{padding:20px 0}.tag{color:black;border-color:#aaa}.print-only{display:block}}
+
+/* The song strip follows the arrow-only reference; rest slots keep their spacing. */
+.song-rhythm-strip .pattern-step.rest{visibility:hidden}.song-rhythm-strip .rhythm-big-steps{margin:17px 0 12px}
+
+.pattern-steps small{display:none}.pattern-steps .pattern-step.rest{visibility:hidden}

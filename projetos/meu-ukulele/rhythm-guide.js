@@ -1,7 +1,8 @@
-import {escapeHTML as esc,renderSheet,parseLine,normalizeRhythmGuide} from './core.js?v=1.2.0';
+import {escapeHTML as esc,renderSheet,parseLine,normalizeRhythmGuide} from './core.js?v=1.2.1';
 
 export const arrowFor=step=>({D:'↓',U:'↑',X:'×','-':'·'}[step]||'·');
 function arrowGlyph(step){
+  if(step==='-')return '';
   if(step!=='D'&&step!=='U')return arrowFor(step);
   return `<svg class="strum-arrow" viewBox="0 0 28 48" aria-hidden="true"><path fill="currentColor" ${step==='U'?'transform="rotate(180 14 24)"':''} d="M11 2h6v28h9L14 46 2 30h9z"/></svg>`;
 }
@@ -12,7 +13,7 @@ export function rhythmStrip(pattern,{totalCycles=null,hasChanges=false,compact=f
   if(!pattern)return `<section class="song-rhythm-strip rhythm-unset"><div><span class="eyebrow">BATIDA ACIMA DA CIFRA</span><p>Escolha a batida que você usa nesta música.</p></div>${editable?'<button class="button small" data-action="rhythm-guide">Escolher batida</button>':''}</section>`;
   const attacks=pattern.steps.filter(s=>s!=='-').length;
   const total=totalCycles?`${totalCycles} ciclos${hasChanges?' · batidas variáveis':` · ${totalCycles*pattern.beats} tempos · ${totalCycles*attacks} toques`}`:'Total de repetições a marcar';
-  return `<section class="song-rhythm-strip ${compact?'compact-strip':''}" data-rhythm-strip="${esc(pattern.id)}"><div class="rhythm-strip-heading"><div><span class="eyebrow">${compact?'MUDANÇA DE BATIDA':'BATIDA DA MÚSICA'}</span><h3>${pattern.beats} tempos <span>· ${attacks} toques por ciclo</span></h3></div>${editable?'<button class="button subtle small" data-action="rhythm-guide">Ajustar</button>':''}</div><div class="pattern-steps rhythm-big-steps" style="--steps:${pattern.steps.length}">${pattern.steps.map((s,i)=>`<div class="pattern-step ${s==='-'?'rest':''}" data-step="${i}" data-rhythm-id="${esc(pattern.id)}" aria-label="${i%2?'e':i/2+1}: ${{D:'baixo',U:'cima',X:'abafar','-':'retorno'}[s]}"><span class="arrow">${arrowGlyph(s)}</span><small>${i%2?'e':i/2+1}</small></div>`).join('')}</div><div class="rhythm-strip-footer"><span>${compact?esc(pattern.name):hasChanges?'As mudanças aparecem antes do verso correspondente.':'A mesma batida se repete ao longo da música.'}</span>${!compact?`<span class="rhythm-total">${total}</span><span class="cycle-indicator">Treino: ciclo <b data-cycle-current>–</b></span>`:''}</div></section>`;
+  return `<section class="song-rhythm-strip ${compact?'compact-strip':''}" data-rhythm-strip="${esc(pattern.id)}"><div class="rhythm-strip-heading"><div><span class="eyebrow">${compact?'MUDANÇA DE BATIDA':'BATIDA DA MÚSICA'}</span></div>${editable?'<button class="button subtle small" data-action="rhythm-guide">Ajustar</button>':''}</div><div class="pattern-steps rhythm-big-steps" style="--steps:${pattern.steps.length}">${pattern.steps.map((s,i)=>`<div class="pattern-step ${s==='-'?'rest':''}" data-step="${i}" data-rhythm-id="${esc(pattern.id)}" aria-label="${{D:'baixo',U:'cima',X:'abafar','-':'retorno'}[s]}" aria-hidden="${s==='-'}"><span class="arrow">${arrowGlyph(s)}</span></div>`).join('')}</div><div class="rhythm-strip-footer"><span>${compact?esc(pattern.name):hasChanges?'As mudanças aparecem antes do verso correspondente.':'Repita esta sequência.'}</span>${!compact?`${totalCycles?`<span class="rhythm-total">${total}</span>`:''}<span class="cycle-indicator" hidden>Treino: ciclo <b data-cycle-current>–</b></span>`:''}</div></section>`;
 }
 export function studySheet(song,patterns){
   const ids=new Set(patterns.map(p=>p.id)),guide=normalizeRhythmGuide(song.rhythmGuide,song.body,ids);

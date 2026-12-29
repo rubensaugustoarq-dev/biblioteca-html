@@ -64,7 +64,9 @@ test('a batida principal não se repete antes de versos com o mesmo padrão',()=
   const song={body:'[C]Primeiro trecho\n[F]Segundo trecho',rhythmId:'pop-4',rhythmGuide:{lines:[{line:0,patternId:'pop-4'},{line:1,patternId:'pop-4'}]}};
   assert.equal(verseRows(song.body).length,2);
   assert.ok(!studySheet(song,PRESETS).includes('data-rhythm-strip'));
-  assert.ok(rhythmStrip(PRESETS.find(p=>p.id==='pop-4')).includes('6 toques por ciclo'));
+  const strip=rhythmStrip(PRESETS.find(p=>p.id==='pop-4'));
+  assert.equal((strip.match(/class="strum-arrow"/g)||[]).length,6);
+  assert.ok(!strip.includes('<small>'));
   song.rhythmGuide.lines[1].patternId='baixo-3';
   assert.equal((studySheet(song,PRESETS).match(/data-rhythm-strip/g)||[]).length,1);
 });
