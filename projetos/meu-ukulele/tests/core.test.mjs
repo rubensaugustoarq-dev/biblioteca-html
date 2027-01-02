@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initialState,validateBackup,mergeBackup,parseLine,renderSheet,safeUrl,extractChords,decodeSharedSheet,applySharedSheet,normalizeRhythmGuide,PRESETS} from '../core.js';
+import {initialState,validateBackup,mergeBackup,parseLine,renderSheet,safeUrl,extractChords,decodeSharedSheet,applySharedSheet,normalizeRhythmGuide,PRESETS,CHORDS,CHORD_GROUPS} from '../core.js';
 import {studySheet,rhythmStrip,verseRows} from '../rhythm-guide.js';
 
 test('a cifra mantém o texto e o ponto de entrada de cada acorde',()=>{
@@ -85,4 +85,19 @@ test('a sequência expressamente recebida pode atualizar a música preservando B
   const encoded=Buffer.from(JSON.stringify({type:'ukulele-sheet',version:1,song:{id:'riptide',title:'Trecho de estudo',body:'[C]Texto próprio',rhythmId:'pop-4'}})).toString('base64url');
   const result=applySharedSheet(current,decodeSharedSheet(encoded));
   assert.equal(result.songs[0].rhythmId,'pop-4');assert.equal(result.songs[0].bpm,75);
+});
+test('todos os diagramas do quadro têm somente notas do acorde e incluem as essenciais',()=>{
+  const open=[7,0,4,9],root={C:0,D:2,E:4,F:5,G:7,A:9,B:11},tones={'':[0,4,7],m:[0,3,7],7:[0,4,7,10],maj7:[0,4,7,11],m7:[0,3,7,10]};
+  const names=CHORD_GROUPS.flatMap(g=>g.chords);assert.equal(names.length,35);assert.equal(new Set(names).size,35);
+  // D7 (2020) sem a fundamental e F7 (2310) sem a quinta são posições usuais simplificadas.
+  const reduced={D7:[2],F7:[0]};
+  for(const name of names){
+    const expected=tones[name.slice(1)].map(i=>(root[name[0]]+i)%12);
+    for(const c of [CHORDS[name],CHORDS[name].alt].filter(Boolean)){
+      const notes=c.shape.map((fret,i)=>(open[i]+fret)%12);
+      assert.ok(notes.every(n=>expected.includes(n)),name+' tem nota fora do acorde');
+      assert.deepEqual(expected.filter(n=>!notes.includes(n)),reduced[name]||[],name+' sem nota necessária');
+      assert.ok(c.shape.every((fret,i)=>(fret>0)===(c.fingers[i]>0)&&fret<=4),name+' com dedo e casa incompatíveis');
+    }
+  }
 });

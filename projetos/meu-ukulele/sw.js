@@ -1,6 +1,6 @@
-const CACHE='meu-ukulele-v1.2.1';
+const CACHE='meu-ukulele-v1.3.0';
 const BASE=new URL('./',self.location.href);
-const ASSETS=['./','./index.html','./styles.css?v=1.2.1','./app.js?v=1.2.1','./core.js?v=1.2.1','./rhythm-guide.js?v=1.2.1','./icon.svg','./manifest.webmanifest'];
+const ASSETS=['./','./index.html','./styles.css?v=1.3.0','./app.js?v=1.3.0','./core.js?v=1.3.0','./rhythm-guide.js?v=1.3.0','./icon.svg','./manifest.webmanifest'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(p=>new URL(p,BASE).href))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('meu-ukulele-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',event=>{

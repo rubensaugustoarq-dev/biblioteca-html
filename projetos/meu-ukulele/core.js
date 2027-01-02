@@ -5,19 +5,52 @@ export const PRESETS = [
   { id:'baixo-3', name:'Primeiros passos · 3 tempos', beats:3, steps:['D','-','D','-','D','-'] },
   { id:'pop-4', name:'Batida do print · ↓ ↓↑ ↑↓↑', beats:4, steps:['D','-','D','U','-','U','D','U'] }
 ];
+// Strings from left to right: G C E A. Fingers: 1 index, 2 middle, 3 ring, 4 little.
 export const CHORDS = {
   C:{name:'Dó maior',shape:[0,0,0,3],fingers:[0,0,0,3]},
-  Am:{name:'Lá menor',shape:[2,0,0,0],fingers:[2,0,0,0]},
-  F:{name:'Fá maior',shape:[2,0,1,0],fingers:[2,0,1,0]},
-  F9:{name:'Fá com nona · Fadd9',shape:[0,0,1,0],fingers:[0,0,1,0]},
-  G:{name:'Sol maior',shape:[0,2,3,2],fingers:[0,1,3,2]},
-  G7:{name:'Sol com sétima',shape:[0,2,1,2],fingers:[0,2,1,3]},
-  Dm:{name:'Ré menor',shape:[2,2,1,0],fingers:[2,3,1,0]},
   D:{name:'Ré maior',shape:[2,2,2,0],fingers:[1,2,3,0]},
+  E:{name:'Mi maior',shape:[4,4,4,2],fingers:[3,3,3,1],alt:{shape:[1,4,0,2],fingers:[1,4,0,2]}},
+  F:{name:'Fá maior',shape:[2,0,1,0],fingers:[2,0,1,0]},
+  G:{name:'Sol maior',shape:[0,2,3,2],fingers:[0,1,3,2]},
   A:{name:'Lá maior',shape:[2,1,0,0],fingers:[2,1,0,0]},
+  B:{name:'Si maior',shape:[4,3,2,2],fingers:[4,3,2,1]},
+  Cm:{name:'Dó menor',shape:[0,3,3,3],fingers:[0,1,2,3]},
+  Dm:{name:'Ré menor',shape:[2,2,1,0],fingers:[2,3,1,0]},
   Em:{name:'Mi menor',shape:[0,4,3,2],fingers:[0,3,2,1]},
-  D7:{name:'Ré com sétima',shape:[2,0,2,0],fingers:[2,0,3,0]}
+  Fm:{name:'Fá menor',shape:[1,0,1,3],fingers:[1,0,2,4]},
+  Gm:{name:'Sol menor',shape:[0,2,3,1],fingers:[0,2,3,1]},
+  Am:{name:'Lá menor',shape:[2,0,0,0],fingers:[2,0,0,0]},
+  Bm:{name:'Si menor',shape:[4,2,2,2],fingers:[4,1,1,1]},
+  C7:{name:'Dó com sétima',shape:[0,0,0,1],fingers:[0,0,0,1]},
+  D7:{name:'Ré com sétima',shape:[2,0,2,0],fingers:[1,0,2,0]},
+  E7:{name:'Mi com sétima',shape:[1,2,0,2],fingers:[1,2,0,3]},
+  F7:{name:'Fá com sétima',shape:[2,3,1,0],fingers:[2,3,1,0]},
+  G7:{name:'Sol com sétima',shape:[0,2,1,2],fingers:[0,2,1,3]},
+  A7:{name:'Lá com sétima',shape:[0,1,0,0],fingers:[0,1,0,0]},
+  B7:{name:'Si com sétima',shape:[2,3,2,2],fingers:[1,3,1,1]},
+  Cmaj7:{name:'Dó com sétima maior',shape:[0,0,0,2],fingers:[0,0,0,2]},
+  Dmaj7:{name:'Ré com sétima maior',shape:[2,2,2,4],fingers:[1,1,1,4]},
+  Emaj7:{name:'Mi com sétima maior',shape:[1,3,0,2],fingers:[1,3,0,2]},
+  Fmaj7:{name:'Fá com sétima maior',shape:[2,4,1,3],fingers:[2,4,1,3]},
+  Gmaj7:{name:'Sol com sétima maior',shape:[0,2,2,2],fingers:[0,1,2,3]},
+  Amaj7:{name:'Lá com sétima maior',shape:[1,1,0,0],fingers:[1,2,0,0]},
+  Bmaj7:{name:'Si com sétima maior',shape:[3,3,2,2],fingers:[2,2,1,1]},
+  Cm7:{name:'Dó menor com sétima',shape:[3,3,3,3],fingers:[1,2,3,4]},
+  Dm7:{name:'Ré menor com sétima',shape:[2,2,1,3],fingers:[3,2,1,4]},
+  Em7:{name:'Mi menor com sétima',shape:[0,2,0,2],fingers:[0,1,0,2]},
+  Fm7:{name:'Fá menor com sétima',shape:[1,3,1,3],fingers:[1,3,2,4]},
+  Gm7:{name:'Sol menor com sétima',shape:[0,2,1,1],fingers:[0,3,1,2]},
+  Am7:{name:'Lá menor com sétima',shape:[0,0,0,0],fingers:[0,0,0,0]},
+  Bm7:{name:'Si menor com sétima',shape:[2,2,2,2],fingers:[1,2,3,4]},
+  F9:{name:'Fá com nona · Fadd9',shape:[0,0,1,0],fingers:[0,0,1,0]}
 };
+export const CHORD_GROUPS = [
+  {title:'Maiores',chords:['C','D','E','F','G','A','B']},
+  {title:'Menores',chords:['Cm','Dm','Em','Fm','Gm','Am','Bm']},
+  {title:'Com sétima',chords:['C7','D7','E7','F7','G7','A7','B7']},
+  {title:'Com sétima maior',chords:['Cmaj7','Dmaj7','Emaj7','Fmaj7','Gmaj7','Amaj7','Bmaj7']},
+  {title:'Menores com sétima',chords:['Cm7','Dm7','Em7','Fm7','Gm7','Am7','Bm7']}
+];
 export const STATUS = {aprender:'A aprender',estudando:'Em estudo',pronta:'Pronta para tocar'};
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const clampBpm = value => Math.min(180,Math.max(30,Math.round(Number(value)||60)));

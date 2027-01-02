@@ -16,7 +16,7 @@ No iPhone, abra no Safari e use **Compartilhar → Adicionar à Tela de Início*
 - Exercícios genéricos de batida, com 3 e 4 tempos, e editor de batidas pessoais de 2, 3 ou 4 tempos.
 - Faixa de setas grandes acima da cifra. A batida principal aparece uma vez; desenhos adicionais aparecem somente nas mudanças marcadas por verso.
 - Marcações pessoais de ciclo de entrada, tempo de entrada e repetições de cada verso; contador de ciclos durante o treino.
-- Diagramas estáticos de onze acordes básicos, próprios para G–C–E–A, incluindo a posição F9/Fadd9.
+- Quadro de acordes na página inicial: 35 acordes em cinco famílias (maiores, menores, com sétima, com sétima maior e menores com sétima), mais uma segunda forma de E. Cada dedo tem uma cor e um número. Tocar em um acorde abre o diagrama ampliado. A página Acordes inclui também a posição F9/Fadd9.
 - Tamanho da cifra, rolagem automática, tema claro/escuro e impressão.
 - Backup JSON com validação e confirmação de importação; mescla registros por ID.
 - Cache offline limitado à pasta deste app.
@@ -60,3 +60,5 @@ Publicação: adicionar esta pasta à branch `fitquick`, preservando os demais p
 Validação automatizada: `node --test tests/core.test.mjs` e `python tests/browser_test.py`. O teste de navegador inicia um servidor temporário e requer Playwright e Chromium. Use `UKULELE_BROWSER` para informar um executável alternativo e `UKULELE_TEST_URL` para testar um servidor já ativo.
 
 Na versão 1.2.1, a faixa da música mostra apenas as setas grandes e os espaços de retorno, sem a contagem numérica de subdivisões. A marcação interna do metrônomo e as entradas configuradas permanecem ativas.
+
+Na versão 1.3.0, a página inicial recebeu o quadro de acordes, desenhado em SVG a partir de uma imagem de referência enviada pelo usuário. Duas posições da imagem foram corrigidas: E7 usa `1202` (a imagem repetia o desenho de Em7, `0202`) e Am7 usa `0000` (a posição `0433` não contém a nota Lá). O teste `core.test.mjs` confere as notas de todos os diagramas.

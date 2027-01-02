@@ -21,3 +21,22 @@
 .song-rhythm-strip .pattern-step.rest{visibility:hidden}.song-rhythm-strip .rhythm-big-steps{margin:17px 0 12px}
 
 .pattern-steps small{display:none}.pattern-steps .pattern-step.rest{visibility:hidden}
+
+/* Chord diagrams: one colour per finger, the same everywhere. */
+:root{--finger-1:#d3191f;--finger-2:#f6ae63;--finger-3:#12a5ec;--finger-4:#35c728}
+.chord-svg .finger-1{fill:var(--finger-1);stroke:var(--finger-1)}.chord-svg .finger-2{fill:var(--finger-2);stroke:var(--finger-2)}.chord-svg .finger-3{fill:var(--finger-3);stroke:var(--finger-3)}.chord-svg .finger-4{fill:var(--finger-4);stroke:var(--finger-4)}
+.chord-svg .dot{stroke:none}.chord-svg .barre{fill:none;stroke-width:9;stroke-linecap:round;opacity:.5}
+.chord-svg .finger{fill:#151517;font:700 11px var(--font)}.chord-svg .finger-text-1{fill:#fff}
+.finger-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:var(--muted)}.finger-legend span{display:inline-flex;align-items:center;gap:7px}
+.finger-chip{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font:700 13px var(--font);color:#151517}.finger-chip-1{background:var(--finger-1);color:#fff}.finger-chip-2{background:var(--finger-2)}.finger-chip-3{background:var(--finger-3)}.finger-chip-4{background:var(--finger-4)}
+.page-intro+.finger-legend{margin:-8px 0 20px}.modal-body .finger-legend{justify-content:center;margin-top:18px}
+.chord-chart{margin-top:25px;padding:25px;border:1px solid var(--line);border-radius:17px;background:var(--panel)}
+.chart-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px}.chart-head h2{font-size:21px;margin:0 0 6px}.chart-head p,.chart-note{font-size:13px;line-height:1.6;color:var(--muted);margin:0}
+.chord-chart h3{font-size:14px;margin:24px 0 10px}.chart-note{margin-top:20px}
+.chart-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
+.chart-chord{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:10px 4px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2);color:var(--text);cursor:pointer}
+.chart-chord:hover{background:var(--hover)}.chart-chord strong{font-size:16px;line-height:1.2}.chart-chord small{display:block;font-size:10px;font-weight:400;color:var(--muted)}
+.chord-svg.chord-svg-compact{width:76px;height:auto;aspect-ratio:76/98}
+@media(max-width:1100px){.chart-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.chord-chart{margin-top:20px;padding:20px 12px}.chart-grid{gap:8px}.chart-head .finger-legend{gap:8px 10px;font-size:12px}.chart-head .finger-chip{width:21px;height:21px;font-size:12px}.chart-head .finger-legend span{gap:5px}}
+@media print{.chord-chart{break-inside:avoid;border-color:#ccc}}

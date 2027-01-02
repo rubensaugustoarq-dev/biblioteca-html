@@ -1,4 +1,4 @@
-import {escapeHTML as esc,renderSheet,parseLine,normalizeRhythmGuide} from './core.js?v=1.2.1';
+import {escapeHTML as esc,renderSheet,parseLine,normalizeRhythmGuide} from './core.js?v=1.3.0';
 
 export const arrowFor=step=>({D:'↓',U:'↑',X:'×','-':'·'}[step]||'·');
 function arrowGlyph(step){
