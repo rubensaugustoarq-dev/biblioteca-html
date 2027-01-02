@@ -40,3 +40,11 @@
 @media(max-width:1100px){.chart-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:760px){.chord-chart{margin-top:20px;padding:20px 12px}.chart-grid{gap:8px}.chart-head .finger-legend{gap:8px 10px;font-size:12px}.chart-head .finger-chip{width:21px;height:21px;font-size:12px}.chart-head .finger-legend span{gap:5px}}
 @media print{.chord-chart{break-inside:avoid;border-color:#ccc}}
+
+/* String-changing guide: the video loads from TikTok only after a tap. */
+.string-guide{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;margin-top:25px;padding:25px;border:1px solid var(--line);border-radius:17px;background:var(--panel)}
+.string-guide-text{flex:1 1 280px;min-width:0}.string-guide h2{font-size:21px;margin:0 0 6px}.string-guide p{font-size:13px;line-height:1.6;color:var(--muted);margin:0}
+.string-guide-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.string-video{flex:0 1 325px;margin:0 auto;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#000}.string-video[hidden]{display:none}.string-video iframe{display:block;width:100%;height:100%;border:0}
+@media(max-width:760px){.string-guide{margin-top:20px;padding:20px 16px}.string-guide-actions .button{flex:1 1 130px}.string-video{flex-basis:100%;max-width:325px}}
+@media print{.string-guide{display:none}}

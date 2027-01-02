@@ -62,3 +62,5 @@ Validação automatizada: `node --test tests/core.test.mjs` e `python tests/brow
 Na versão 1.2.1, a faixa da música mostra apenas as setas grandes e os espaços de retorno, sem a contagem numérica de subdivisões. A marcação interna do metrônomo e as entradas configuradas permanecem ativas.
 
 Na versão 1.3.0, a página inicial recebeu o quadro de acordes, desenhado em SVG a partir de uma imagem de referência enviada pelo usuário. Duas posições da imagem foram corrigidas: E7 usa `1202` (a imagem repetia o desenho de Em7, `0202`) e Am7 usa `0000` (a posição `0433` não contém a nota Lá). O teste `core.test.mjs` confere as notas de todos os diagramas.
+
+Na versão 1.4.0, a página inicial ganhou o cartão "Como trocar as cordas", com um vídeo de @amanda_vannini. O vídeo não é copiado para este repositório: o player oficial do TikTok só carrega depois do toque em "Ver aqui" e precisa de internet. O botão "Abrir no TikTok" leva ao vídeo original.
